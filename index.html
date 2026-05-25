@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catch Game</title>
+
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: #111;
+        font-family: Arial, sans-serif;
+    }
+
+    #player {
+        width: 80px;
+        height: 20px;
+        background: lime;
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        border-radius: 10px;
+    }
+
+    .block {
+        width: 20px;
+        height: 20px;
+        position: absolute;
+        top: 0;
+        border-radius: 5px;
+    }
+
+    #score, #lives {
+        position: absolute;
+        top: 10px;
+        color: white;
+        font-size: 22px;
+    }
+
+    #score {
+        left: 10px;
+    }
+
+    #lives {
+        right: 10px;
+    }
+
+    #gameOver {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: white;
+        font-size: 40px;
+        display: none;
+        text-align: center;
+    }
+
+    button {
+        padding: 10px 20px;
+        font-size: 20px;
+        cursor: pointer;
+        margin-top: 10px;
+    }
+</style>
+</head>
+
+<body>
+
+<div id="score">Score: 0</div>
+<div id="lives">Lives: 3</div>
+
+<div id="player"></div>
+
+<div id="gameOver">
+    <p>Game Over</p>
+    <button onclick="location.reload()">Restart</button>
+</div>
+
+<script>
+let player = document.getElementById("player");
+let scoreText = document.getElementById("score");
+let livesText = document.getElementById("lives");
+let gameOverScreen = document.getElementById("gameOver");
+
+let score = 0;
+let lives = 3;
+let speed = 5;
+
+let playerX = window.innerWidth / 2 - 40;
+
+// Keyboard Controls
+let keys = {};
+
+document.addEventListener("keydown", (e) => {
+    keys[e.key] = true;
+});
+
+document.addEventListener("keyup", (e) => {
+    keys[e.key] = false;
+});
+
+// Smooth Player Movement
+function updatePlayer() {
+
+    if (keys["ArrowLeft"]) {
+        playerX -= 8;
+    }
+
+    if (keys["ArrowRight"]) {
+        playerX += 8;
+    }
+
+    playerX = Math.max(0, Math.min(window.innerWidth - 80, playerX));
+
+    player.style.left = playerX + "px";
+
+    requestAnimationFrame(updatePlayer);
+}
+
+updatePlayer();
+
+// Mobile Touch Controls
+document.addEventListener("touchmove", (e) => {
+
+    let touchX = e.touches[0].clientX;
+
+    playerX = touchX - 40;
+
+    playerX = Math.max(0, Math.min(window.innerWidth - 80, playerX));
+
+    player.style.left = playerX + "px";
+});
+
+// Create Falling Blocks
+function createBlock() {
+
+    let block = document.createElement("div");
+
+    block.classList.add("block");
+
+    block.style.background =
+        `hsl(${Math.random() * 360}, 70%, 50%)`;
+
+    block.style.left =
+        Math.random() * (window.innerWidth - 20) + "px";
+
+    document.body.appendChild(block);
+
+    let topPos = 0;
+
+    let fall = setInterval(() => {
+
+        topPos += speed;
+
+        block.style.top = topPos + "px";
+
+        let blockRect = block.getBoundingClientRect();
+        let playerRect = player.getBoundingClientRect();
+
+        // Collision Detection
+        if (
+            blockRect.bottom >= playerRect.top &&
+            blockRect.left < playerRect.right &&
+            blockRect.right > playerRect.left
+        ) {
+
+            score++;
+
+            scoreText.innerText = "Score: " + score;
+
+            // Increase difficulty every 5 points
+            if (score % 5 === 0) {
+                speed = Math.min(speed + 0.5, 15);
+            }
+
+            block.remove();
+
+            clearInterval(fall);
+        }
+
+        // Missed Block
+        if (topPos > window.innerHeight) {
+
+            lives--;
+
+            livesText.innerText = "Lives: " + lives;
+
+            block.remove();
+
+            clearInterval(fall);
+
+            // Game Over
+            if (lives <= 0) {
+
+                gameOverScreen.style.display = "block";
+            }
+        }
+
+    }, 20);
+}
+
+// Spawn Blocks
+setInterval(createBlock, 800);
+
+</script>
+
+</body>
+</html>
